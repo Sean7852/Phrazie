@@ -1,9 +1,10 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Phrazie.Core.Interfaces;
 using Phrazie.Desktop.Database;
+using Phrazie.Desktop.Diagnostics;
 using Phrazie.Desktop.Services;
 using Phrazie.Desktop.ViewModels;
 using Phrazie.Desktop.Views;
@@ -23,7 +24,12 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        CrashHandler.InstallUiHandler();
+        HangWatchdog.Start();
+
         Services = BuildServices();
+        Log.Info("App", "Services built");
+
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -32,11 +38,54 @@ public partial class App : Application
                 DataContext = Services.GetRequiredService<MainWindowViewModel>()
             };
 
+            desktop.MainWindow.Opened += (_, _) =>
+            {
+                Log.Info("App", "Main window opened");
+                HangWatchdog.DumpsEnabled = true;
+                StartDiagnosticsSelfTest();
+            };
+
             desktop.MainWindow.Closed += (_, _) =>
+            {
+                Log.Info("App", "Main window closed");
                 Services.GetRequiredService<ProjectionService>().Close();
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Debug-only self-test for the diagnostics. Set PHRAZIE_DIAG_TEST before launching:
+    /// "hang" freezes the UI for 8 s (expect a hang-*.dmp), "crash" throws on the UI thread and
+    /// "crash-bg" throws on a background thread (expect a crash-*.txt). Fires 3 s after the
+    /// main window opens.
+    /// </summary>
+    [System.Diagnostics.Conditional("DEBUG")]
+    private static void StartDiagnosticsSelfTest()
+    {
+        var mode = Environment.GetEnvironmentVariable("PHRAZIE_DIAG_TEST");
+        if (string.IsNullOrEmpty(mode)) return;
+
+        Log.Warn("DiagTest", $"Self-test '{mode}' armed");
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(3000);
+            switch (mode)
+            {
+                case "hang":
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => Thread.Sleep(8000));
+                    break;
+                case "crash":
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                        throw new InvalidOperationException("PHRAZIE_DIAG_TEST crash"));
+                    break;
+                case "crash-bg":
+                    new Thread(() => throw new InvalidOperationException("PHRAZIE_DIAG_TEST crash-bg"))
+                        { IsBackground = true }.Start();
+                    break;
+            }
+        });
     }
 
     private static ServiceProvider BuildServices()
@@ -48,7 +97,8 @@ public partial class App : Application
             SupabaseConfig.Url,
             SupabaseConfig.AnonKey,
             new SupabaseOptions { AutoRefreshToken = true, AutoConnectRealtime = false });
-        supabase.InitializeAsync().GetAwaiter().GetResult();
+        if (FeatureFlags.LoginEnabled)
+            supabase.InitializeAsync().GetAwaiter().GetResult();
         services.AddSingleton(supabase);
 
         // ── Auth services ──────────────────────────────────────────────────────
@@ -84,7 +134,7 @@ public partial class App : Application
         // ── Restore persisted session ──────────────────────────────────────────
         // SetSession decodes the JWT, refreshes it if expired, and populates
         // CurrentUser — no full Session graph serialization needed.
-        var tokens = SupabaseSessionHandler.Load();
+        var tokens = FeatureFlags.LoginEnabled ? SupabaseSessionHandler.Load() : null;
         if (tokens is not null)
         {
             try
@@ -109,8 +159,9 @@ public partial class App : Application
                     });
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Log.Warn("Auth", "Could not restore saved session", ex);
                 // Token invalid or network error — user will be asked to sign in
                 SupabaseSessionHandler.Destroy();
             }

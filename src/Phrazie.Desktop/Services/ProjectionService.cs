@@ -55,6 +55,7 @@ public sealed class ProjectionService
     private void OpenWindow(ProjectionMode mode)
     {
         _pendingMode = mode;
+        Diagnostics.Log.Info("Projection", $"Opening output window, mode {mode}");
         _window = new ExternalOutputWindow(_vps);
         _window.Opened += OnWindowOpened;
         _window.Closed += OnWindowClosed;
