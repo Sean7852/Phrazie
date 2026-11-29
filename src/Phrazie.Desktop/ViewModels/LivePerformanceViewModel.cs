@@ -110,14 +110,32 @@ public partial class LivePerformanceViewModel : ViewModelBase
 
     [ObservableProperty] private double _bpm = 128;
 
+    public const double MinBpm = 60;
+    public const double MaxBpm = 200;
+
     partial void OnBpmChanged(double value)
     {
+        // Typed values can be out of range or overly precise — normalise and re-enter.
+        var clean = Math.Round(Math.Clamp(value, MinBpm, MaxBpm), 1);
+        if (clean != value) { Bpm = clean; return; }
+
         _ = _session.SetBpmAsync(value);
         _beatClock.Bpm = value;
     }
 
-    [RelayCommand] private void IncreaseBpm() => Bpm = Math.Min(200, Bpm + 1);
-    [RelayCommand] private void DecreaseBpm() => Bpm = Math.Max(60,  Bpm - 1);
+    [RelayCommand] private void IncreaseBpm() => Bpm = Math.Min(MaxBpm, Math.Round(Bpm) + 1);
+    [RelayCommand] private void DecreaseBpm() => Bpm = Math.Max(MinBpm, Math.Round(Bpm) - 1);
+
+    /// <summary>Tap on every beat: sets the tempo and nudges the clock onto the beat.</summary>
+    [RelayCommand]
+    private void TapTempo()
+    {
+        if (_beatClock.Tap() is { } tapped)
+            Bpm = tapped;
+    }
+
+    /// <summary>Press on the first beat of a phrase to line the phrase grid up with the music.</summary>
+    [RelayCommand] private void Downbeat() => _beatClock.Reset();
 
     // ── Phrase tracker ────────────────────────────────────────────────────
 
@@ -278,6 +296,8 @@ public partial class LivePerformanceViewModel : ViewModelBase
             case HotkeyAction.EmergencySwitch: _ = EmergencySwitchAsync(); break;
             case HotkeyAction.ScheduleTrigger: _ = ScheduleTriggerAsync(); break;
             case HotkeyAction.CancelTrigger:   _ = CancelTriggerAsync();   break;
+            case HotkeyAction.TapTempo:        TapTempo();                 break;
+            case HotkeyAction.Downbeat:        Downbeat();                 break;
         }
     }
 

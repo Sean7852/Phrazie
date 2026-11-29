@@ -74,6 +74,47 @@ public sealed class BeatClock : IBeatClock
         }
     }
 
+    // ── Tap tempo ──────────────────────────────────────────────────────────
+
+    private const int    MaxTaps       = 8;    // average over the last 8 taps
+    private const double TapTimeoutSec = 2.0;  // a longer pause starts a new tap run
+
+    private readonly Stopwatch     _tapSw = Stopwatch.StartNew();
+    private readonly List<double>  _taps  = new();
+
+    public double? Tap()
+    {
+        lock (_lock)
+        {
+            var now = _tapSw.Elapsed.TotalSeconds;
+            if (_taps.Count > 0 && now - _taps[^1] > TapTimeoutSec)
+                _taps.Clear();
+            _taps.Add(now);
+            if (_taps.Count > MaxTaps)
+                _taps.RemoveAt(0);
+
+            double? tapped = null;
+            if (_taps.Count >= 2)
+            {
+                var avgInterval = (_taps[^1] - _taps[0]) / (_taps.Count - 1);
+                tapped = Math.Round(Math.Clamp(60.0 / avgInterval, 20.0, 300.0), 1);
+            }
+
+            // Re-anchor at the current phase, then apply the new tempo.
+            var phase = ComputePhaseUnlocked();
+            if (tapped is { } bpm) _bpm = bpm;
+
+            // Snap to the nearest beat so this tap lands exactly on it.
+            // Bar and phrase position are kept; only the sub-beat offset is corrected.
+            if (IsRunning)
+                phase = (Math.Round(phase * PhraseBeats) / PhraseBeats) % 1.0;
+
+            _referencePhase   = phase;
+            _referenceElapsed = _sw.Elapsed.TotalSeconds;
+            return tapped;
+        }
+    }
+
     public void Dispose() => Stop();
 
     private void Tick()
@@ -84,18 +125,16 @@ public sealed class BeatClock : IBeatClock
 
     private double ComputePhase()
     {
-        double bpm, refPhase, refElapsed;
-        lock (_lock)
-        {
-            bpm        = _bpm;
-            refPhase   = _referencePhase;
-            refElapsed = _referenceElapsed;
-        }
+        lock (_lock) return ComputePhaseUnlocked();
+    }
 
-        var elapsed  = _sw.Elapsed.TotalSeconds - refElapsed;
-        var beatHz   = bpm / 60.0;
+    // Caller must hold _lock.
+    private double ComputePhaseUnlocked()
+    {
+        var elapsed  = _sw.Elapsed.TotalSeconds - _referenceElapsed;
+        var beatHz   = _bpm / 60.0;
         var phraseHz = beatHz / PhraseBeats;
-        var phase    = (refPhase + elapsed * phraseHz) % 1.0;
+        var phase    = (_referencePhase + elapsed * phraseHz) % 1.0;
         return phase < 0.0 ? phase + 1.0 : phase;
     }
 }

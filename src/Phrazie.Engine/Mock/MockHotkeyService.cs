@@ -19,6 +19,8 @@ public sealed class MockHotkeyService : IHotkeyService
         new HotkeyBinding { Action = HotkeyAction.CancelTrigger,    KeyName = "Escape" },
         new HotkeyBinding { Action = HotkeyAction.GoToLive,         KeyName = "F2"     },
         new HotkeyBinding { Action = HotkeyAction.GoToCollections,  KeyName = "F1"     },
+        new HotkeyBinding { Action = HotkeyAction.TapTempo,         KeyName = "T"      },
+        new HotkeyBinding { Action = HotkeyAction.Downbeat,         KeyName = "D"      },
     ];
 
     public IReadOnlyList<HotkeyBinding> Bindings => _bindings.AsReadOnly();
