@@ -17,6 +17,8 @@ public sealed partial class AccountSectionViewModel : SettingsSectionViewModel
 
     public string? UserEmail => _store.CurrentUser?.Email;
 
+    public bool IsLoginEnabled => FeatureFlags.LoginEnabled;
+
     public AccountSectionViewModel(ISessionStore store, Func<Task> signOut)
     {
         _store   = store;

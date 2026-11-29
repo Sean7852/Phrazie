@@ -65,7 +65,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _currentPage    = BuildCollectionsPage();
 
         _clipQueuePage   = new ClipQueueViewModel(_session, _playback, _transitionPool);
-        _isAuthenticated = sessionStore.IsAuthenticated;
+        _isAuthenticated = !FeatureFlags.LoginEnabled || sessionStore.IsAuthenticated;
 
         WeakReferenceMessenger.Default.Register<OpenClipBrowserMessage>(this, (_, msg) =>
         {
@@ -83,12 +83,13 @@ public partial class MainWindowViewModel : ViewModelBase
 
         sessionStore.AuthStateChanged += () =>
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                IsAuthenticated = sessionStore.IsAuthenticated);
+                IsAuthenticated = !FeatureFlags.LoginEnabled || sessionStore.IsAuthenticated);
     }
 
     [RelayCommand]
     private async Task SignOutAsync()
     {
+        if (!FeatureFlags.LoginEnabled) return;
         await _auth.SignOutAsync();
         IsAuthenticated = false;
         CurrentPage     = BuildCollectionsPage();

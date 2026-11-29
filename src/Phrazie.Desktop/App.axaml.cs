@@ -48,7 +48,8 @@ public partial class App : Application
             SupabaseConfig.Url,
             SupabaseConfig.AnonKey,
             new SupabaseOptions { AutoRefreshToken = true, AutoConnectRealtime = false });
-        supabase.InitializeAsync().GetAwaiter().GetResult();
+        if (FeatureFlags.LoginEnabled)
+            supabase.InitializeAsync().GetAwaiter().GetResult();
         services.AddSingleton(supabase);
 
         // ── Auth services ──────────────────────────────────────────────────────
@@ -84,7 +85,7 @@ public partial class App : Application
         // ── Restore persisted session ──────────────────────────────────────────
         // SetSession decodes the JWT, refreshes it if expired, and populates
         // CurrentUser — no full Session graph serialization needed.
-        var tokens = SupabaseSessionHandler.Load();
+        var tokens = FeatureFlags.LoginEnabled ? SupabaseSessionHandler.Load() : null;
         if (tokens is not null)
         {
             try

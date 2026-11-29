@@ -18,7 +18,8 @@
                            FontSize="12" />
             </StackPanel>
 
-            <Border Background="{StaticResource PanelBackgroundBrush}"
+            <Border IsVisible="{Binding IsLoginEnabled}"
+                    Background="{StaticResource PanelBackgroundBrush}"
                     BorderBrush="{StaticResource BoxBorderDefault}"
                     BorderThickness="1"
                     CornerRadius="8"
