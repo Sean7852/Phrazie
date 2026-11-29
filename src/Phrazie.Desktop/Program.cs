@@ -9,8 +9,14 @@ sealed class Program
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args)
+    {
+        // Diagnostics first, so even a crash during start-up is recorded.
+        Diagnostics.Log.Initialize();
+        Diagnostics.CrashHandler.InstallProcessHandlers();
+
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
@@ -20,5 +26,5 @@ sealed class Program
             .WithDeveloperTools()
 #endif
             .WithInterFont()
-            .LogToTrace();
+            .AfterSetup(_ => Avalonia.Logging.Logger.Sink = new Diagnostics.AvaloniaLogSink());
 }

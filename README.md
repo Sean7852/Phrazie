@@ -62,6 +62,26 @@ Rekordbox stores its library in a SQLite database (`master.db`) located at:
 
 Phrazie opens the database **read-only** and never modifies it.
 
+## Diagnostics
+
+Phrazie records what it was doing so crashes and freezes can be debugged afterwards. Everything goes to
+`<LocalAppData>/Phrazie/logs` (`%LOCALAPPDATA%\Phrazie\logs` on Windows, `~/Library/Application Support/Phrazie/logs` on macOS),
+or use **Settings → Account → Open logs folder**.
+
+| File | Written when | Kept |
+|---|---|---|
+| `phrazie-<time>.log` | Every run: start-up, playback (play / swap / stop, slow VLC stops), triggers, projection, VLC and Avalonia errors | last 10 runs |
+| `crash-<time>.txt` | An unhandled exception is about to take the app down | last 10 |
+| `hang-<time>.dmp` | The UI thread stops responding for 5 s after the main window has opened | last 3 |
+
+To read a hang dump: `dotnet tool install -g dotnet-dump`, then `dotnet-dump analyze hang-<time>.dmp` and `clrstack -all`.
+Thread 2's stack shows what froze the UI. The dump can also be opened in Visual Studio (Debug → Open dump file).
+
+Debug builds can self-test this: set `PHRAZIE_DIAG_TEST=hang`, `crash` or `crash-bg` before launching, and the fault fires 3 s after the window opens.
+
+Not covered: a hard native crash inside VLC itself (access violation) kills the process before .NET code can run, so it leaves only
+the log up to that point and an entry in Windows Event Viewer / macOS Console.
+
 ## License
 
 MIT

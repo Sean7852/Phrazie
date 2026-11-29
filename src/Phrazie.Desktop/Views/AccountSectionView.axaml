@@ -80,6 +80,40 @@
                 </StackPanel>
             </Border>
 
+            <Border Background="{StaticResource PanelBackgroundBrush}"
+                    BorderBrush="{StaticResource BoxBorderDefault}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="20,16">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="DIAGNOSTICS"
+                                   Foreground="{StaticResource TextBrushDisabled}"
+                                   FontSize="10"
+                                   LetterSpacing="2" />
+                        <TextBlock Text="Logs, crash reports and freeze dumps from recent sessions."
+                                   Foreground="{StaticResource TextBrushSecondary}"
+                                   FontSize="12" />
+                        <TextBlock Text="{Binding LogDirectory}"
+                                   Foreground="{StaticResource TextBrushDisabled}"
+                                   FontSize="11"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Button Command="{Binding OpenLogsFolderCommand}"
+                            HorizontalAlignment="Left"
+                            Background="{StaticResource ControlBackgroundBrush}"
+                            Foreground="{StaticResource TextBrushPrimary}"
+                            BorderBrush="{StaticResource BoxBorderDefault}"
+                            BorderThickness="1"
+                            Padding="18,8"
+                            CornerRadius="6"
+                            FontSize="13">
+                        Open logs folder
+                    </Button>
+                </StackPanel>
+            </Border>
+
         </StackPanel>
     </ScrollViewer>
 

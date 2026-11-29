@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
 using Phrazie.Core.Interfaces;
 using Phrazie.Desktop.Views;
@@ -18,6 +19,19 @@ public sealed partial class AccountSectionViewModel : SettingsSectionViewModel
     public string? UserEmail => _store.CurrentUser?.Email;
 
     public bool IsLoginEnabled => FeatureFlags.LoginEnabled;
+
+    public string LogDirectory => Diagnostics.Log.LogDirectory;
+
+    [RelayCommand]
+    private async Task OpenLogsFolderAsync()
+    {
+        // Avalonia's launcher opens the folder in Explorer / Finder on each platform.
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
+        {
+            Directory.CreateDirectory(LogDirectory);
+            await window.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(LogDirectory));
+        }
+    }
 
     public AccountSectionViewModel(ISessionStore store, Func<Task> signOut)
     {

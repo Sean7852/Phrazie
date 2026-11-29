@@ -252,6 +252,7 @@ public partial class LivePerformanceViewModel : ViewModelBase
     [RelayCommand]
     private async Task EmergencySwitchAsync()
     {
+        Diagnostics.Log.Info("Live", "Emergency switch");
         await _trigger.CancelAsync();
         ResetPhraseClock();
 
@@ -295,6 +296,7 @@ public partial class LivePerformanceViewModel : ViewModelBase
 
     private void OnTriggerFired(Trigger trigger)
     {
+        Diagnostics.Log.Info("Live", $"Trigger fired -> state {trigger.TargetStateId}");
         Dispatcher.UIThread.Post(async () =>
         {
             ResetPhraseClock();
@@ -401,6 +403,7 @@ public partial class LivePerformanceViewModel : ViewModelBase
 
     private async Task DoAdvanceToNextClipAsync()
     {
+        Diagnostics.Log.Debug("Live", "Advancing to next clip");
         var clips = _session.Current.CurrentState?.Clips
                         .Where(c => c.IsEnabled)
                         .ToList() ?? [];

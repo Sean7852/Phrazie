@@ -3,6 +3,7 @@ using LibVLCSharp.Shared;
 using Phrazie.Core.Enums;
 using Phrazie.Core.Interfaces;
 using Phrazie.Core.Models;
+using Phrazie.Desktop.Diagnostics;
 
 namespace Phrazie.Desktop.Services;
 
@@ -53,6 +54,14 @@ public sealed class VideoPlaybackService : IPlaybackService, IDisposable
             "--no-keyboard-events", "--no-mouse-events",
             "--file-caching=150",   "--network-caching=150");
 
+        // Forward VLC's own errors (bad files, decoder failures) to the app log.
+        _libVlc.Log += (_, e) =>
+        {
+            if (e.Level == LibVLCSharp.Shared.LogLevel.Error)
+                Log.Warn("VLC", $"{e.Module}: {e.Message}");
+        };
+        Log.Info("VPS", $"LibVLC {_libVlc.Version} initialised");
+
         _slots = [new PlayerSlot(_libVlc, 0, this), new PlayerSlot(_libVlc, 1, this)];
     }
 
@@ -75,6 +84,7 @@ public sealed class VideoPlaybackService : IPlaybackService, IDisposable
     internal void OnSlotEndReached(int slotIndex)
     {
         if (slotIndex != _activeSlot) return;
+        Log.Debug("VPS", $"EndReached slot {slotIndex} loop={_loopMode}");
 
         if (_loopMode)
         {
@@ -119,7 +129,10 @@ public sealed class VideoPlaybackService : IPlaybackService, IDisposable
                 var clip        = CurrentClip;
                 var standbyIdx  = 1 - _activeSlot; // capture before any swap
                 if (clip is not null)
+                {
+                    Log.Debug("VPS", $"Pre-roll '{clip.DisplayName}' on standby slot {standbyIdx}");
                     _ = Task.Run(() => _slots[standbyIdx].Play(clip));
+                }
             }
         }
     }
@@ -144,6 +157,7 @@ public sealed class VideoPlaybackService : IPlaybackService, IDisposable
 
         // Atomic flip — from this point DisplayCallbacks from the new slot drive FrameReady
         Interlocked.Exchange(ref _activeSlot, incomingIdx);
+        Log.Debug("VPS", $"Swap slot {outgoingIdx} -> {incomingIdx}");
 
         // Stop the outgoing player on a thread-pool thread
         var outSlot = _slots[outgoingIdx];
@@ -156,6 +170,7 @@ public sealed class VideoPlaybackService : IPlaybackService, IDisposable
 
     public Task PlayAsync(Clip clip, bool loop = false)
     {
+        Log.Info("VPS", $"PlayAsync '{clip.DisplayName}' loop={loop} activeSlot={_activeSlot}");
         _nearEndFired = false;
         _near95Fired  = false;
         _loopMode     = loop;
@@ -174,6 +189,7 @@ public sealed class VideoPlaybackService : IPlaybackService, IDisposable
 
     public Task StopAsync()
     {
+        Log.Info("VPS", "StopAsync");
         _loopMode = false;
         foreach (var slot in _slots)
             slot.Stop();
@@ -345,18 +361,27 @@ public sealed class VideoPlaybackService : IPlaybackService, IDisposable
             {
                 _media?.Dispose();
                 _media = new Media(_libVlc, clip.FilePath, FromType.FromPath);
-                Player.Play(_media);
+                if (!Player.Play(_media))
+                    Log.Warn("VPS", $"Slot {_index}: VLC refused to play '{clip.FilePath}'");
             }
-            catch
+            catch (Exception ex)
             {
                 // VLC can throw if the player is mid-Stop on another thread; swallow so the
                 // pre-roll failure degrades gracefully rather than crashing the app.
+                Log.Warn("VPS", $"Slot {_index}: Play('{clip.FilePath}') failed", ex);
             }
         }
 
         public void Stop()
         {
-            try { Player.Stop(); } catch { }
+            // VLC's Stop blocks until its threads shut down. A slow Stop is the first sign of
+            // the start/stop race that can freeze the app, so record how long it took.
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            try { Player.Stop(); }
+            catch (Exception ex) { Log.Warn("VPS", $"Slot {_index}: Stop failed", ex); }
+            if (sw.ElapsedMilliseconds > 500)
+                Log.Warn("VPS", $"Slot {_index}: Stop took {sw.ElapsedMilliseconds} ms");
+
             _media?.Dispose();
             _media = null;
         }
