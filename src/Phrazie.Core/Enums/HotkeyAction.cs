@@ -7,4 +7,6 @@ public enum HotkeyAction
     CancelTrigger,
     GoToLive,
     GoToCollections,
+    TapTempo,
+    Downbeat,
 }

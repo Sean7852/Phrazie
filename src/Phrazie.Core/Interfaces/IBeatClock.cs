@@ -20,4 +20,11 @@ public interface IBeatClock : IDisposable
 
     /// <summary>Snap the playhead back to the phrase downbeat (phase 0.0).</summary>
     void Reset();
+
+    /// <summary>
+    /// Register one tap on the beat. Consecutive taps (less than 2 s apart) are averaged
+    /// into a tempo, and every tap snaps the clock's beat phase onto the tap moment.
+    /// Returns the tapped BPM once there are at least two taps, otherwise null.
+    /// </summary>
+    double? Tap();
 }

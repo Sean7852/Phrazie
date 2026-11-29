@@ -174,6 +174,10 @@ public partial class MainWindowViewModel : ViewModelBase
                 when CurrentPage is LivePerformanceViewModel live:
                 live.HandleHotkeyAction(action.Value);
                 break;
+            // Beat sync keeps working while browsing other pages, once the live page exists
+            case HotkeyAction.TapTempo or HotkeyAction.Downbeat:
+                _livePage?.HandleHotkeyAction(action.Value);
+                break;
         }
     }
 

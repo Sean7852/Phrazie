@@ -39,6 +39,8 @@ public partial class HotkeyBindingItemViewModel : ObservableObject
         [HotkeyAction.CancelTrigger]    = "Cancel Trigger",
         [HotkeyAction.GoToLive]         = "Go to Live",
         [HotkeyAction.GoToCollections]  = "Go to Collections",
+        [HotkeyAction.TapTempo]         = "Tap Tempo",
+        [HotkeyAction.Downbeat]         = "Downbeat (phrase start)",
     };
 
     public HotkeyBindingItemViewModel(HotkeyBinding binding, IHotkeyService service)

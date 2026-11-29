@@ -60,6 +60,29 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
 
+    <!-- ── BPM number (editable) ── -->
+    <Style Selector="TextBox.bpminput">
+      <Setter Property="FontSize"            Value="28" />
+      <Setter Property="FontWeight"          Value="Bold" />
+      <Setter Property="Foreground"          Value="{StaticResource TextBrushPrimary}" />
+      <Setter Property="Background"          Value="Transparent" />
+      <Setter Property="BorderThickness"     Value="0,0,0,1" />
+      <Setter Property="BorderBrush"         Value="Transparent" />
+      <Setter Property="Padding"             Value="0" />
+      <Setter Property="MinHeight"           Value="0" />
+      <Setter Property="Width"               Value="100" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextAlignment"       Value="Center" />
+    </Style>
+    <Style Selector="TextBox.bpminput:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background"  Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{StaticResource BoxBorderDefault}" />
+    </Style>
+    <Style Selector="TextBox.bpminput:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background"  Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    </Style>
+
     <!-- ── TAP tempo ── -->
     <Style Selector="Button.transport.tap">
       <Setter Property="Foreground"   Value="{StaticResource AccentBrush}" />
@@ -204,11 +227,12 @@
                   Command="{Binding DecreaseBpmCommand}" />
 
           <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="12,0">
-            <TextBlock Text="{Binding Bpm, StringFormat=\{0:0\}}"
-                       FontSize="28"
-                       FontWeight="Bold"
-                       Foreground="{StaticResource TextBrushPrimary}"
-                       HorizontalAlignment="Center" />
+            <!-- Click to type a BPM; Enter or clicking away applies it, Esc cancels -->
+            <TextBox x:Name="BpmInput"
+                     Classes="bpminput"
+                     Text="{Binding Bpm, StringFormat=\{0:0.#\}, UpdateSourceTrigger=LostFocus}"
+                     KeyDown="BpmInput_KeyDown"
+                     ToolTip.Tip="Click to type a BPM" />
             <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,0">
               <TextBlock Grid.Column="0"
                          Text="60"
@@ -237,6 +261,9 @@
           <Button Grid.Column="4"
                   Classes="transport tap"
                   Content="TAP"
+                  ClickMode="Press"
+                  Command="{Binding TapTempoCommand}"
+                  ToolTip.Tip="Tap on every beat to set the tempo (key: T). Press D on the first beat of a phrase to line up phrases."
                   Margin="12,0,0,0" />
         </Grid>
       </Border>
