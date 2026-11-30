@@ -22,17 +22,7 @@ public sealed class AvaloniaLogSink : ILogSink
     {
         if (!IsEnabled(level, area)) return;
 
-        // Avalonia uses "{Name}" placeholders; fill them positionally.
-        var text = messageTemplate;
-        Exception? ex = null;
-        foreach (var value in propertyValues)
-        {
-            if (value is Exception e) ex ??= e;
-            var start = text.IndexOf('{');
-            var end   = start < 0 ? -1 : text.IndexOf('}', start);
-            if (end < 0) break;
-            text = text[..start] + (value?.ToString() ?? "null") + text[(end + 1)..];
-        }
+        var (text, ex) = Format(messageTemplate, propertyValues);
 
         var mapped = level switch
         {
@@ -45,5 +35,27 @@ public sealed class AvaloniaLogSink : ILogSink
 
         var src = source is null ? string.Empty : $" ({source.GetType().Name})";
         Diagnostics.Log.Write(mapped, $"Avalonia.{area}", text + src, ex);
+    }
+
+    /// <summary>
+    /// Fills Avalonia's "{Name}" placeholders positionally and returns the first
+    /// Exception among the values (if any).
+    /// </summary>
+    internal static (string Text, Exception? Exception) Format(string messageTemplate, object?[] propertyValues)
+    {
+        var text = messageTemplate;
+        Exception? ex = null;
+        var searchFrom = 0;
+        foreach (var value in propertyValues)
+        {
+            if (value is Exception e) ex ??= e;
+            var start = text.IndexOf('{', searchFrom);
+            var end   = start < 0 ? -1 : text.IndexOf('}', start);
+            if (end < 0) break;
+            var replacement = value?.ToString() ?? "null";
+            text       = text[..start] + replacement + text[(end + 1)..];
+            searchFrom = start + replacement.Length; // don't re-scan braces that came from a value
+        }
+        return (text, ex);
     }
 }

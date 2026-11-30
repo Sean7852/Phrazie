@@ -10,4 +10,7 @@
     <ProjectReference Include="..\Phrazie.Core\Phrazie.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Phrazie.Tests" />
+  </ItemGroup>
 </Project>

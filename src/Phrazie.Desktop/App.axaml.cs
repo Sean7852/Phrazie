@@ -106,7 +106,7 @@ public partial class App : Application
         services.AddSingleton<IAuthService,  AuthService>();
 
         // ── Local database ─────────────────────────────────────────────────────
-        services.AddSingleton<LocalDatabase>();
+        services.AddSingleton(_ => new LocalDatabase(LocalDatabase.DefaultPath));
 
         // ── Core interfaces → SQLite implementations ───────────────────────────
         services.AddSingleton<ICollectionRepository, SqliteCollectionRepository>();

@@ -13,15 +13,27 @@ public sealed class LocalDatabase : IDisposable
     private readonly SqliteConnection  _connection;
     private readonly SemaphoreSlim     _lock = new(1, 1);
 
-    public LocalDatabase()
-    {
-        var folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Phrazie");
-        Directory.CreateDirectory(folder);
+    /// <summary>The app's real database: &lt;LocalAppData&gt;/Phrazie/phrazie.db.</summary>
+    public static string DefaultPath { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Phrazie", "phrazie.db");
 
-        var dbPath  = Path.Combine(folder, "phrazie.db");
-        _connection = new SqliteConnection($"Data Source={dbPath}");
+    public string DbPath { get; }
+
+    public LocalDatabase() : this(DefaultPath) { }
+
+    /// <summary>Opens (creating if needed) the database at <paramref name="dbPath"/>. Tests pass a temp file.</summary>
+    public LocalDatabase(string dbPath)
+    {
+        DbPath = dbPath;
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(dbPath))!);
+
+        // Pooling off so Dispose really closes the file (tests delete it; the app has one connection anyway).
+        _connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = dbPath,
+            Pooling    = false,
+        }.ToString());
         _connection.Open();
 
         Execute(conn =>

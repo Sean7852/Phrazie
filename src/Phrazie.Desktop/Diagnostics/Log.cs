@@ -80,11 +80,13 @@ public static class Log
     }
 
     /// <summary>Deletes all but the newest <paramref name="keep"/> files matching the pattern.</summary>
-    internal static void Prune(string pattern, int keep)
+    internal static void Prune(string pattern, int keep) => Prune(LogDirectory, pattern, keep);
+
+    internal static void Prune(string directory, string pattern, int keep)
     {
         try
         {
-            foreach (var f in new DirectoryInfo(LogDirectory).GetFiles(pattern)
+            foreach (var f in new DirectoryInfo(directory).GetFiles(pattern)
                                                              .OrderByDescending(f => f.CreationTimeUtc)
                                                              .Skip(Math.Max(0, keep)))
                 f.Delete();

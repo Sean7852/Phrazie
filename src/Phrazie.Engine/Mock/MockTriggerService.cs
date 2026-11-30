@@ -50,7 +50,7 @@ public sealed class MockTriggerService : ITriggerService, IDisposable
 
     // ── private helpers ──────────────────────────────────────────────────────
 
-    private static double CalculateDelayMs(Trigger trigger, double bpm) =>
+    internal static double CalculateDelayMs(Trigger trigger, double bpm) =>
         trigger.DelayType switch
         {
             TriggerDelayType.Immediate => 0,

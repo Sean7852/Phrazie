@@ -202,16 +202,19 @@ public sealed class VideoPlaybackService : IPlaybackService, IDisposable
     {
         if (state.Clips.Count == 0) return StopAsync();
 
-        var clip = state.PlaybackMode switch
-        {
-            PlaybackMode.Random     => state.Clips[Random.Shared.Next(state.Clips.Count)],
-            PlaybackMode.Sequential => state.Clips[_sequentialIndex++ % state.Clips.Count],
-            _                       => state.Clips[0]
-        };
+        var clip = PickClip(state, ref _sequentialIndex);
 
         _sequentialIndex = 0;
         return PlayAsync(clip);
     }
+
+    /// <summary>Chooses which of the state's clips to play according to its PlaybackMode.</summary>
+    internal static Clip PickClip(State state, ref int sequentialIndex) => state.PlaybackMode switch
+    {
+        PlaybackMode.Random     => state.Clips[Random.Shared.Next(state.Clips.Count)],
+        PlaybackMode.Sequential => state.Clips[sequentialIndex++ % state.Clips.Count],
+        _                       => state.Clips[0]
+    };
 
     // ── Frame access ───────────────────────────────────────────────────────
 

@@ -62,6 +62,24 @@ Rekordbox stores its library in a SQLite database (`master.db`) located at:
 
 Phrazie opens the database **read-only** and never modifies it.
 
+## Testing
+
+```bash
+dotnet test Phrazie.sln
+```
+
+Tests live in `tests/Phrazie.Tests` (xUnit) and run in a few seconds. GitHub Actions (`.github/workflows/ci.yml`)
+builds and runs them on **Windows and macOS** for every push to `main` and every pull request.
+
+| Area | What's covered |
+|---|---|
+| `Timing/` | Bars/seconds → milliseconds at any BPM, countdown labels, trigger fire / cancel / replace |
+| `Playback/` | Clip selection per PlaybackMode, transition pool picking and durations |
+| `Database/` | Collections, states, clips: create, update, reorder, delete cascades, reopen, schema migration. Each test uses its own temp database — never your real library |
+| `Diagnostics/` | Avalonia log formatting, log pruning |
+
+Tests marked `Skip = "Known bug: …"` describe real bugs that aren't fixed yet. Fix the bug, delete the `Skip`, and the test guards it from then on.
+
 ## Diagnostics
 
 Phrazie records what it was doing so crashes and freezes can be debugged afterwards. Everything goes to
