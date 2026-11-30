@@ -38,4 +38,7 @@
     <ProjectReference Include="..\Phrazie.Core\Phrazie.Core.csproj" />
     <ProjectReference Include="..\Phrazie.Engine\Phrazie.Engine.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Phrazie.Tests" />
+  </ItemGroup>
 </Project>

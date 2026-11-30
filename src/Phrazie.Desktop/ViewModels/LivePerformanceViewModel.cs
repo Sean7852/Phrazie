@@ -487,11 +487,15 @@ public partial class LivePerformanceViewModel : ViewModelBase
         InTransitionStarted?.Invoke(type, duration);
     }
 
-    private string BuildTriggerDescription(string stateName) => DelayType switch
+    private string BuildTriggerDescription(string stateName)
+        => FormatTriggerDescription(stateName, DelayType, DelayValue);
+
+    /// <summary>The countdown label, e.g. "Drop in 8 bars".</summary>
+    internal static string FormatTriggerDescription(string stateName, TriggerDelayType type, double value) => type switch
     {
         TriggerDelayType.Immediate => $"{stateName} — Now",
-        TriggerDelayType.Seconds   => $"{stateName} in {(int)DelayValue}s",
-        TriggerDelayType.Bars      => $"{stateName} in {(int)DelayValue} bars",
+        TriggerDelayType.Seconds   => $"{stateName} in {(int)value}s",
+        TriggerDelayType.Bars      => $"{stateName} in {(int)value} bars",
         _                          => string.Empty
     };
 }
